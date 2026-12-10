@@ -22,6 +22,121 @@ Dokumentasi perancangan UI/UX aplikasi mobile **MountNav**, disusun berdasarkan
 
 ---
 
+## 📊 Progres Pengembangan
+
+> Diperbarui: **8 Desember 2026** · Tahap: **fondasi & alur masuk selesai**
+
+### Ringkasan
+
+| Fase | Lingkup | Status |
+|---|---|---|
+| **1. Fondasi data** | Skema SQLite 14 tabel, koneksi singleton, migrasi `user_version`, indeks jejak, foreign key | ✅ Selesai |
+| **2. Logika inti** | Hash PIN (SHA-256 + salt), validasi format PIN, alur wizard yang bisa dilanjutkan, validasi nomor kontak | ✅ Selesai |
+| **3. Design system** | Token warna/radius/spasi/tipografi dari `DESIGN.md`, komponen dasar (teks, tombol, input) | ✅ Selesai |
+| **4. Alur masuk** | Setup 3 langkah (profil → PIN → kontak darurat), layar kunci PIN, navigasi 5 tab | ✅ Selesai |
+| **5. Dashboard** | Kartu status GPS, cuaca cache, grafik elevasi, tombol cepat | ⬜ Belum dimulai |
+| **6. Pendakian & peta** | GPS tracking, jejak balik, unduhan tile offline | ⬜ Belum dimulai |
+| **7. Keselamatan** | SOS, layar darurat, SMS siap kirim, panduan P3K, check-in | ⬜ Belum dimulai |
+| **8. Logbook & ekspor** | Riwayat, statistik, backup JSON, ekspor GPX/PDF | ⬜ Belum dimulai |
+
+**Total kebutuhan fungsional (PRD v1.1): 46 butir** — **11 butir selesai** (Modal 1 sebagian + infrastruktur).
+
+---
+
+### ✅ Yang sudah jadi (teruji di perangkat)
+
+| # | Fitur | Bukti |
+|---|---|---|
+| 1 | Database 14 tabel terbentuk otomatis saat app pertama dijalankan | Log: `TABEL: 14/14 · INDEKS: 1 · FOREIGN_KEYS: ON` |
+| 2 | Wizard setup menyimpan per langkah — bisa dilanjutkan bila app ditutup | Log: `LANGKAH AWAL 1 → PROFIL 2 → PIN 3 → SELESAI 5` |
+| 3 | Profil pendaki (nama, golongan darah, kondisi medis) tersimpan ke SQLite | F-1.1 |
+| 4 | PIN 4–6 digit di-hash dengan salt, tidak pernah disimpan mentah | F-1.2 |
+| 5 | Kontak darurat maks. 5, nomor dinormalisasi ke format `08`, cek duplikat | F-1.6 |
+| 6 | Layar kunci PIN saat app dibuka, jeda 30 detik setelah 3× salah | F-1.3 |
+| 7 | Navigasi 5 tab: Dashboard, Peta, Pendakian, Logbook, Pengaturan | Bab 7 PRD |
+| 8 | Alur lengkap: setup → keluar → buka → PIN → Dashboard | Uji manual di Redmi 9A |
+
+### ⬜ Yang belum dikerjakan
+
+| Modul PRD | Kode | Status |
+|---|---|---|
+| Data medis di layar darurat | F-1.5 | ⬜ |
+| Nomor darurat bawaan 112 / Basarnas 115 | F-1.7 | ⬜ |
+| Dashboard: GPS, cuaca, grafik, tombol cepat | F-2.1 – F-2.5 | ⬜ |
+| Perencanaan jalur & unduh peta offline | F-3.1 – F-3.5 | ⬜ |
+| Pendakian aktif, rekam jejak, check-in, jejak balik, hemat daya | F-4.1 – F-4.11 | ⬜ |
+| Logbook & statistik | F-5.1 – F-5.5 | ⬜ |
+| Pesan darurat, SMS siap kirim, ekspor, backup | F-6.1 – F-6.8 | ⬜ |
+| Panduan P3K offline | F-7.1 – F-7.7 | ⬜ |
+
+---
+
+### 🧱 Struktur kode saat ini
+
+```
+src/
+├── app/                        Routing (Expo Router)
+│   ├── _layout.tsx             Root Stack
+│   ├── index.tsx               Penentu: setup / kunci / tabs
+│   ├── kunci.tsx               Layar kunci PIN
+│   ├── setup/                  Wizard: profil → pin → kontak
+│   └── (tabs)/                 5 tab navigasi + placeholder
+│
+├── components/ui/              Komponen tampilan
+│   ├── teks.tsx                Teks 9 varian
+│   ├── tombol.tsx              Tombol 3 varian
+│   ├── input.tsx               Input + label + galat
+│   ├── keypad.tsx*             Keypad numerik 3×4
+│   └── layar-kosong.tsx        Placeholder tab
+│
+├── db/
+│   ├── schema.ts               14 tabel + indeks (DDL)
+│   ├── index.ts                Koneksi singleton + migrasi
+│   └── uji-db.ts               Skrip verifikasi skema
+│
+├── features/
+│   ├── auth/
+│   │   ├── logic/pin.ts        Validasi & hash PIN
+│   │   ├── logic/kunci.ts      Jeda percobaan salah
+│   │   └── ui/keypad.tsx       Keypad + layar-kunci.tsx
+│   └── setup/
+│       ├── logic/setup.ts      Wizard, profil, kontak, reset
+│       ├── logic/kontak.ts     Validasi nomor telepon
+│       └── ui/
+│
+└── theme/tokens.ts             Sumber tunggal warna, radius, spasi, tipografi
+```
+
+\* `keypad.tsx` berada di `src/features/auth/ui/`
+
+---
+
+### ⚠️ Catatan teknis penting
+
+| Hal | Keterangan |
+|---|---|
+| **Pengujian** | Dilakukan di HP fisik **Redmi 9A (Android 10 / API 29)** via Expo Go + `adb reverse` |
+| **Android SDK** | Belum terpasang di laptop; hanya **Platform-Tools** (`adb`) untuk `adb reverse`. Build APK nanti butuh JDK + SDK, atau EAS Build |
+| **Peta** | `react-native-maps` **tidak tersedia di Expo Go**. Rencana: `react-native-webview` + Leaflet agar bisa diuji tanpa native build — **penyimpangan dari PRD**, akan dicatat di `docs/CATATAN-TEKNIS.md` |
+| **Koneksi Metro** | Dua adapter jaringan aktif membuat QR salah alamat. Solusi: `adb reverse tcp:8081 tcp:8081` + buka `exp://127.0.0.1:8081` manual di Expo Go |
+| **Hapus data uji** | Fungsi `resetSemuaData()` di `setup.ts` untuk mengulang alur setup |
+
+---
+
+### 🗺️ Rencana kerja berikutnya
+
+| Prioritas | Pekerjaan |
+|---|---|
+| 1 | Hook `useLokasi` — izin GPS, posisi, akurasi, elevasi |
+| 2 | Dashboard dengan status GPS & elevasi nyata |
+| 3 | Mulai/Jeda/Selesai pendakian + rekam jejak ke `tabel_titik_lacak` |
+| 4 | Kartu cuaca Open-Meteo dengan cache |
+| 5 | Grafik profil elevasi dari waypoint |
+
+---
+
+---
+
 ## 🎯 Ringkasan Produk
 
 | Atribut | Keterangan |
