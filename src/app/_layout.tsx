@@ -6,7 +6,8 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="setup" />
-        <Stack.Screen name="explore" />
+        <Stack.Screen name="kunci" />
+        <Stack.Screen name="(tabs)" />
       </Stack>
     </ThemeProvider>
   );

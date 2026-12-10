@@ -127,3 +127,50 @@ export async function resetSemuaData(): Promise<void> {
   await db.execAsync(DROP_TABLES_SQL);
   await db.execAsync(CREATE_TABLES_SQL);
 }
+
+export async function simpanKontakDarurat(kontak: {
+  nama: string;
+  nomor_hp: string;
+  nomor_wa?: string;
+  hubungan?: string;
+}): Promise<void> {
+  const db = await getDb();
+
+  const jumlah = await db.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) as n FROM tabel_kontak_darurat'
+  );
+  if ((jumlah?.n ?? 0) >= 5) {
+    throw new Error('Maksimal 5 kontak darurat.');
+  }
+
+  await db.runAsync(
+    'INSERT INTO tabel_kontak_darurat (nama, nomor_hp, nomor_wa, hubungan, prioritas) VALUES (?, ?, ?, ?, ?)',
+    [
+      kontak.nama,
+      kontak.nomor_hp,
+      kontak.nomor_wa ?? null,
+      kontak.hubungan ?? null,
+      (jumlah?.n ?? 0) + 1,
+    ]
+  );
+
+  const profil = await ambilProfil();
+  if (profil) {
+    await db.runAsync(
+      'UPDATE tabel_pengguna SET langkah_setup = ? WHERE id = ?',
+      [LANGKAH_SETUP.KONTAK, profil.id]
+    );
+  }
+}
+
+export async function ambilKontakDarurat() {
+  const db = await getDb();
+  return await db.getAllAsync<{
+    id: number;
+    nama: string;
+    nomor_hp: string;
+    nomor_wa: string | null;
+    hubungan: string | null;
+    prioritas: number;
+  }>('SELECT * FROM tabel_kontak_darurat ORDER BY prioritas');
+}

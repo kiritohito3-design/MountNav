@@ -41,7 +41,7 @@ export default function ProfilScreen() {
         golongan_darah: darah ?? undefined,
         kondisi_medis: medis.trim() || undefined,
       });
-      console.log('lanjut ke PIN')
+      router.push('/setup/pin')
     } catch (e) {
       setGalatNama('Gagal menyimpan. Coba lagi.');
       console.error('SIMPAN PROFIL GAGAL:', e);
